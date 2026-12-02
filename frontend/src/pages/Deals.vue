@@ -170,11 +170,13 @@
         <div
           v-else-if="
             fieldName.endsWith('_due') ||
+            fieldName.endsWith('_badge') ||
             ['lead_temperature', 'source'].includes(fieldName)
           "
           class="truncate text-base"
         >
           <Badge
+            v-if="getRow(itemName, fieldName).label"
             variant="subtle"
             :theme="getRow(itemName, fieldName).color || 'gray'"
             size="sm"
@@ -328,7 +330,7 @@ import { usersStore } from '@/stores/users'
 import { organizationsStore } from '@/stores/organizations'
 import { statusesStore } from '@/stores/statuses'
 import { callEnabled } from '@/composables/telephony'
-import { formatDate, timeAgo, website, formatTime, dueBadge, ageBadge } from '@/utils'
+import { formatDate, timeAgo, website, formatTime, dueBadge, ageBadge, parseBadge } from '@/utils'
 import CardModal from '@/components/Modals/CardModal.vue'
 import { useKanbanRefresh } from '@/composables/kanbanRefresh'
 import QuickLabelsDialog from '@/components/Labels/QuickLabelsDialog.vue'
@@ -535,6 +537,10 @@ function parseRows(rows, columns = []) {
       if (row == 'labels') {
         const names = parseLabels(deal[row])
         _rows[row] = { label: names.join(', '), names }
+      }
+      // an app's card badge: a Data field ending in _badge holding "colour|text" (e.g. the demo state)
+      if (row.endsWith('_badge')) {
+        _rows[row] = parseBadge(deal[row])
       }
       if (row == 'source' && deal[row]) {
         _rows[row] = { label: deal[row], color: 'gray' }

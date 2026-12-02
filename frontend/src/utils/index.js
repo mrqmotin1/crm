@@ -115,6 +115,15 @@ function sinceLabel(start) {
   return __('{0} h ago', [Math.floor(minutes / 60)])
 }
 
+// Kanban badge an app keeps in a `*_badge` field as "colour|text" (colour: gray, blue, green, orange, red).
+export function parseBadge(value) {
+  if (!value) return { label: '' }
+  const text = String(value)
+  const i = text.indexOf('|')
+  if (i < 0) return { label: text, color: 'gray', value }
+  return { label: text.slice(i + 1), color: text.slice(0, i) || 'gray', value }
+}
+
 // Kanban badge for a `*_due` datetime: red overdue, orange today, green later.
 export function dueBadge(value, label) {
   if (!value) return { label }

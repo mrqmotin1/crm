@@ -5,6 +5,7 @@ import NoteIcon from '@/components/Icons/NoteIcon.vue'
 import OrganizationsIcon from '@/components/Icons/OrganizationsIcon.vue'
 import PhoneIcon from '@/components/Icons/PhoneIcon.vue'
 import TaskIcon from '@/components/Icons/TaskIcon.vue'
+import CalendarIcon from '@/components/Icons/CalendarIcon.vue'
 import WhatsAppIcon from '@/components/Icons/WhatsAppIcon.vue'
 import { isWhatsappInstalled } from '@/composables/whatsapp'
 import LucideLayoutDashboard from '~icons/lucide/layout-dashboard'
@@ -23,6 +24,7 @@ export const navigationItems = [
   { label: 'Organizations', icon: OrganizationsIcon, route: 'Organizations' },
   { label: 'Notes', icon: NoteIcon, route: 'Notes' },
   { label: 'Tasks', icon: TaskIcon, route: 'Tasks' },
+  { label: 'Calendar', icon: CalendarIcon, route: 'Calendar', desktopOnly: true },
   { label: 'Call Logs', icon: PhoneIcon, route: 'Call Logs' },
   {
     label: 'WhatsApp',
