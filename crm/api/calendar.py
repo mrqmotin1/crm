@@ -53,7 +53,8 @@ def get_events(start: str, end: str):
 			continue
 		open_ = t.status != "Done"
 		out.append({
-			"id": t.name, "title": ("" if open_ else "✓ ") + (t.title or t.name), "task_title": t.title,
+			"id": t.name, "title": t.reference_docname or t.title, "type_label": _("Task"), "icon": "phone",
+			"subtitle": t.title, "task_title": t.title,
 			"start": str(at), "end": str(at + timedelta(minutes=30)), "kind": "task", "kind_label": _("Task"),
 			"status": "open" if open_ else "done", "person": t.assigned_to,
 			"person_name": frappe.db.get_value("User", t.assigned_to, "full_name") if t.assigned_to else None,
