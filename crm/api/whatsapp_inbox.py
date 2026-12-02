@@ -682,6 +682,36 @@ def mark_record_read(doctype: str, name: str):
 	return bool(names)
 
 
+@frappe.whitelist()
+def record_conversation(doctype: str, name: str):
+	"""The latest WhatsApp conversation of a lead, deal or contact, for its WhatsApp tab: the tab then writes through it,
+	like the inbox (the number the customer wrote to, the 24-hour rule, the draft assistant). None: no conversation yet,
+	or not one this user may see."""
+	if not frappe.has_permission(doctype, "read", doc=name):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	if not frappe.db.exists("DocType", "CRM WhatsApp Conversation"):
+		return None
+	conversation = frappe.db.get_value(
+		"CRM WhatsApp Conversation",
+		{"reference_doctype": doctype, "reference_name": name},
+		"name",
+		order_by="last_message_at desc",
+	)
+	if not conversation:
+		return None
+	doc = frappe.get_doc("CRM WhatsApp Conversation", conversation)
+	if not can_see(doc):
+		return None
+	return {
+		"name": doc.name,
+		"window_open": window_open(doc.last_incoming_at),
+		"can_send": can_send(doc.whatsapp_account),
+		"can_draft": bool(frappe.get_hooks("crm_whatsapp_draft_reply")),
+		"blocked": cint(doc.get("blocked")),
+		"whatsapp_account": doc.whatsapp_account,
+	}
+
+
 @frappe.whitelist(methods=["POST"])
 def set_handler(conversation: str, handler: str):
 	"""Take over from / hand back to the AI assistant, or pause it (hook crm_whatsapp_set_handler)."""

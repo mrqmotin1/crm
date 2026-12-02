@@ -395,6 +395,37 @@ function scrollToMessage(name) {
 </script>
 
 <style>
+/* WhatsApp's look for the open chat: beige wallpaper, grey top and bottom bars, a rounded white message box.
+   Shared by the inbox and the lead / deal WhatsApp tab. */
+.wa-pane,
+.wa-wallpaper,
+.wa-bar {
+  --wa-wall: #efeae2;
+  --wa-dot: rgba(17, 27, 33, 0.045);
+  --wa-bar: #f0f2f5;
+}
+[data-theme='dark'] .wa-pane,
+[data-theme='dark'] .wa-wallpaper,
+[data-theme='dark'] .wa-bar {
+  --wa-wall: #0b141a;
+  --wa-dot: rgba(255, 255, 255, 0.035);
+  --wa-bar: #202c33;
+}
+.wa-wallpaper {
+  background-color: var(--wa-wall);
+  background-image: radial-gradient(var(--wa-dot) 1.5px, transparent 1.5px),
+    radial-gradient(var(--wa-dot) 1.5px, transparent 1.5px);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+.wa-bar {
+  background: var(--wa-bar);
+}
+.wa-input textarea {
+  border-radius: 1.25rem;
+  padding-left: 0.9rem;
+  padding-right: 0.9rem;
+}
 .wa-chat {
   --wa-in: #ffffff;
   --wa-out: #d9fdd3;

@@ -850,32 +850,3 @@ function onInbox(data) {
 onMounted(() => $socket.on('whatsapp_inbox', onInbox))
 onBeforeUnmount(() => $socket.off('whatsapp_inbox', onInbox))
 </script>
-
-<style>
-/* WhatsApp's look for the open chat: beige wallpaper, grey top and bottom bars, a rounded white message box */
-.wa-pane {
-  --wa-wall: #efeae2;
-  --wa-dot: rgba(17, 27, 33, 0.045);
-  --wa-bar: #f0f2f5;
-}
-[data-theme='dark'] .wa-pane {
-  --wa-wall: #0b141a;
-  --wa-dot: rgba(255, 255, 255, 0.035);
-  --wa-bar: #202c33;
-}
-.wa-pane .wa-wallpaper {
-  background-color: var(--wa-wall);
-  background-image: radial-gradient(var(--wa-dot) 1.5px, transparent 1.5px),
-    radial-gradient(var(--wa-dot) 1.5px, transparent 1.5px);
-  background-size: 28px 28px;
-  background-position: 0 0, 14px 14px;
-}
-.wa-pane .wa-bar {
-  background: var(--wa-bar);
-}
-.wa-pane .wa-input textarea {
-  border-radius: 1.25rem;
-  padding-left: 0.9rem;
-  padding-right: 0.9rem;
-}
-</style>

@@ -10,7 +10,10 @@
     :whatsappBox="whatsappBox"
     :modalRef="modalRef"
   />
-  <FadedScrollableDiv class="flex flex-col h-full overflow-y-auto">
+  <FadedScrollableDiv
+    class="flex flex-col h-full overflow-y-auto"
+    :class="title == 'WhatsApp' && whatsappMessages.data?.length ? 'wa-wallpaper' : ''"
+  >
     <ExtensionTab
       v-if="extensionTab"
       :key="extensionTab.name + docname"
@@ -35,10 +38,12 @@
       class="activities"
     >
       <div v-if="title == 'WhatsApp' && whatsappMessages.data?.length">
+        <!-- the same chat as the inbox: bubbles, day separators, ad header (operator, 2 Dec 2026) -->
         <WhatsAppArea
+          chat
           v-model="whatsappMessages"
           v-model:reply="replyMessage"
-          class="px-3 sm:px-10"
+          class="px-3 py-4 sm:px-10"
           :messages="whatsappMessages.data"
         />
       </div>

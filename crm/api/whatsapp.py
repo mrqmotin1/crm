@@ -197,7 +197,11 @@ def get_whatsapp_messages(reference_doctype: str, reference_name: str):
 		},
 		fields=MESSAGE_FIELDS,
 	)
-	return enrich_messages(messages)
+	# oldest first, as in the inbox (a deal shows its lead's chat too): the tab draws day separators between them
+	messages.sort(key=lambda m: (m.get("creation") or "", m.get("name") or ""))
+	from crm.api.whatsapp_inbox import _with_ads
+
+	return _with_ads(enrich_messages(messages))
 
 
 def enrich_messages(messages, profile_name=None):
