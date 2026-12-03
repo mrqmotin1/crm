@@ -67,7 +67,9 @@ def get_events(start: str, end: str):
 
 
 @frappe.whitelist(methods=["POST"])
-def move_event(id: str, start: str, notify: int = 1):
+def move_event(id: str | int, start: str, notify: int = 1):
+	# Task names are numbers (autoincrement): the page sends 1081, not "1081"
+	id = str(id)
 	hook = _hook("crm_calendar_move")
 	if hook:
 		return hook(id=id, start=start, notify=notify)
@@ -79,7 +81,8 @@ def move_event(id: str, start: str, notify: int = 1):
 
 
 @frappe.whitelist(methods=["POST"])
-def event_action(id: str, action: str):
+def event_action(id: str | int, action: str):
+	id = str(id)
 	hook = _hook("crm_calendar_action")
 	if hook:
 		return hook(id=id, action=action)
