@@ -338,6 +338,9 @@ def get_data(
 			rows = default_rows
 			columns = _list.default_list_data().get("columns")
 
+		# views saved earlier can hold an empty entry
+		rows = [row for row in rows or [] if row]
+
 		# check if rows has all keys from columns if not add them
 		for column in columns:
 			if column.get("key") not in rows:

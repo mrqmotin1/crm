@@ -541,6 +541,7 @@ function parseRows(rows, columns = []) {
   return rows.map((lead) => {
     let _rows = {}
     leads.value?.data.rows.forEach((row) => {
+      if (!row) return // an empty entry in a saved view must not break the list
       _rows[row] = lead[row]
 
       let fieldType = columns?.find((col) => (col[key] || col.value) == row)?.[

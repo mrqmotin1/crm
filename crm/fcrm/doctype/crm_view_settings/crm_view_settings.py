@@ -163,7 +163,8 @@ def check_permission(doc):
 
 
 def remove_duplicates(l):
-	return list(dict.fromkeys(l))
+	# empty entries (a column saved without its field name) break the list view
+	return [row for row in dict.fromkeys(l) if row]
 
 
 def sync_default_rows(doctype, type="list"):
