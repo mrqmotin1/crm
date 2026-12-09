@@ -441,7 +441,9 @@ function openLead(lead) {
 function scheduleFor(r) {
   const asked = r.requested_at ? parse(r.requested_at) : null
   const ahead = asked && asked > new Date()
-  const day = ahead ? asked : cursor.value < startOfDay(new Date()) ? new Date() : cursor.value
+  let day = ahead ? asked : cursor.value < startOfDay(new Date()) ? new Date() : cursor.value
+  // the default 11:00 must still be ahead: otherwise the next day
+  if (!ahead && new Date(day.getFullYear(), day.getMonth(), day.getDate(), 11) <= new Date()) day = addDays(startOfDay(new Date()), 1)
   newDemo(day, ahead ? asked.getHours() * 60 + asked.getMinutes() : null, {
     lead: r.lead,
     demo_type: r.demo_type || 'Online',
