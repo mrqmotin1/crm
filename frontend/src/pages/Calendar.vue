@@ -1,8 +1,10 @@
 <!--
   CRM calendar (crm fork, Mondaysys, Dec 2026), laid out like Google Calendar: a sidebar (new demo, mini month, sales
-  reps with their colours, what to show) and the calendar (day / week / month / list). Items come from crm.api.calendar
-  (an app supplies demos, demo requests, call-backs…). Click a meeting: card. Drag: move (asks whether to tell the
-  customer). Click an empty slot: a new demo there. Keys: T today, D / W / M / L views, ← → previous / next.
+  reps with their colours, "Needs a time", what to show) and the calendar (day / week / month / list). Items come from
+  crm.api.calendar (an app supplies demos, demo requests, call-backs…). Click a meeting: card (Reschedule asks the new
+  time, the reason and whether to tell the customer). Drag: move (asks whether to tell the customer). Click an empty
+  slot: a new demo there. "Needs a time": leads that want a demo but have no time booked, each with Schedule.
+  Keys: T today, D / W / M / L views, ← → previous / next.
 -->
 <template>
   <div class="crm-cal flex h-full flex-col overflow-hidden">
@@ -19,6 +21,31 @@
           {{ __('New demo') }}
         </Button>
         <MiniMonth :date="cursor" :range-start="range.start" :range-end="range.end" @pick="goTo" />
+
+        <section v-if="needs.length">
+          <h4 class="cal-side-title flex items-center gap-1">
+            <span>{{ __('Needs a time') }}</span>
+            <span class="cal-need-count tabular-nums">{{ needs.length }}</span>
+          </h4>
+          <div class="flex flex-col gap-1">
+            <div v-for="r in needsShown" :key="r.lead" class="cal-need">
+              <div class="flex items-center gap-2">
+                <button class="cal-focus min-w-0 flex-1 truncate text-left text-sm font-medium text-ink-gray-8 hover:underline" @click="openLead(r.lead)">
+                  {{ r.label }}
+                </button>
+                <button class="cal-focus cal-need-btn" @click="scheduleFor(r)">{{ __('Schedule') }}</button>
+              </div>
+              <div class="truncate text-xs text-ink-gray-5" :title="`${r.why} · ${r.owner_name}`">{{ r.why }} · {{ r.owner_name }}</div>
+            </div>
+          </div>
+          <button
+            v-if="needs.length > NEEDS_MAX"
+            class="cal-focus mt-1 text-xs text-ink-gray-6 underline-offset-2 hover:underline"
+            @click="needsAll = !needsAll"
+          >
+            {{ needsAll ? __('Show fewer') : __('Show all {0}', [needs.length]) }}
+          </button>
+        </section>
 
         <section>
           <h4 class="cal-side-title">{{ __('Sales reps') }}</h4>
@@ -181,6 +208,53 @@
       </template>
     </Dialog>
 
+    <!-- reschedule (card button) -->
+    <Dialog v-model="resDialog.show" :options="{ title: __('Reschedule the demo'), size: 'md' }">
+      <template #body-content>
+        <div class="flex flex-col gap-4">
+          <div class="text-base">
+            <div class="font-medium text-ink-gray-9">{{ resDialog.item?.title }}</div>
+            <div class="text-sm text-ink-gray-5">{{ __('Now: {0}', [resDialog.from]) }}</div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <FormControl v-model="resDialog.day" type="date" :label="__('New date')" />
+            <FormControl v-model="resDialog.time" type="select" :label="__('New time')" :options="TIMES" />
+          </div>
+          <div>
+            <div class="mb-1.5 text-xs text-ink-gray-5">{{ __('Why') }}</div>
+            <div class="flex flex-wrap gap-1">
+              <button
+                v-for="r in REASONS"
+                :key="r.value"
+                class="cal-pill cal-focus"
+                :class="resDialog.reason === r.value ? 'cal-pill-on' : ''"
+                @click="resDialog.reason = r.value"
+              >
+                {{ r.label }}
+              </button>
+            </div>
+          </div>
+          <Link v-model="resDialog.person" doctype="User" :label="__('Presenter')" :filters="{ user_type: 'System User', enabled: 1 }" />
+          <label class="flex cursor-pointer items-start gap-2 text-sm text-ink-gray-7">
+            <input v-model="resDialog.notify" type="checkbox" class="cal-check cal-check-neutral mt-0.5" />
+            <span>{{ __('Tell the customer (WhatsApp confirmation of the new time and an updated invitation)') }}</span>
+          </label>
+        </div>
+      </template>
+      <template #actions>
+        <div class="flex justify-end gap-2">
+          <Button :label="__('Cancel')" @click="resDialog.show = false" />
+          <Button
+            variant="solid"
+            :label="__('Reschedule')"
+            :disabled="!resDialog.day || !resDialog.time || !resDialog.reason"
+            :loading="resDialog.busy"
+            @click="confirmReschedule"
+          />
+        </div>
+      </template>
+    </Dialog>
+
     <!-- new demo -->
     <Dialog v-model="newDialog.show" :options="{ title: __('New demo'), size: 'md' }">
       <template #body-content>
@@ -204,7 +278,18 @@
               </button>
             </div>
           </div>
-          <Link v-model="newDialog.person" doctype="User" :label="__('Presenter')" :filters="{ user_type: 'System User', enabled: 1 }" />
+          <Link
+            v-model="newDialog.person"
+            doctype="User"
+            :label="__('Presenter')"
+            :placeholder="__('A free presenter (automatic)')"
+            :filters="{ user_type: 'System User', enabled: 1 }"
+          />
+          <p v-if="newDialog.why" class="text-sm text-ink-gray-5">{{ newDialog.why }}</p>
+          <label class="flex cursor-pointer items-start gap-2 text-sm text-ink-gray-7">
+            <input v-model="newDialog.notify" type="checkbox" class="cal-check cal-check-neutral mt-0.5" />
+            <span>{{ __('Tell the customer (WhatsApp confirmation and the invitation)') }}</span>
+          </label>
         </div>
       </template>
       <template #actions>
@@ -279,6 +364,12 @@ const STATUSES = [
   { value: 'done', label: __('Done') },
   { value: 'no_show', label: __("Didn't join") },
 ]
+const REASONS = [
+  { value: 'Customer asked', label: __('Customer asked') },
+  { value: "Customer didn't join", label: __("Customer didn't join") },
+  { value: 'Our side', label: __('Our side') },
+]
+const NEEDS_MAX = 6
 const TIMES = Array.from({ length: 30 }, (_, i) => {
   const m = 8 * 60 + i * 30
   const d = new Date(2000, 0, 1, Math.floor(m / 60), m % 60)
@@ -329,10 +420,34 @@ const events = createResource({
   makeParams: () => ({ start: `${ymd(range.value.start)} 00:00:00`, end: `${ymd(range.value.end)} 23:59:59` }),
 })
 const people = createResource({ url: `${API}.get_people`, auto: true })
+const unscheduled = createResource({ url: `${API}.get_unscheduled`, auto: true })
 watch(() => `${ymd(range.value.start)}|${ymd(range.value.end)}`, () => events.fetch(), { immediate: true })
 function reload() {
   events.reload()
   people.reload()
+  unscheduled.reload()
+}
+
+// ---- needs a time: mine first
+const needsAll = ref(false)
+const needs = computed(() => {
+  const rows = unscheduled.data || []
+  return [...rows.filter((r) => r.owner === user.value), ...rows.filter((r) => r.owner !== user.value)]
+})
+const needsShown = computed(() => (needsAll.value ? needs.value : needs.value.slice(0, NEEDS_MAX)))
+function openLead(lead) {
+  router.push({ name: 'Lead', params: { leadId: lead } })
+}
+function scheduleFor(r) {
+  const asked = r.requested_at ? parse(r.requested_at) : null
+  const ahead = asked && asked > new Date()
+  const day = ahead ? asked : cursor.value < startOfDay(new Date()) ? new Date() : cursor.value
+  newDemo(day, ahead ? asked.getHours() * 60 + asked.getMinutes() : null, {
+    lead: r.lead,
+    demo_type: r.demo_type || 'Online',
+    person: '',
+    why: ahead ? __('The customer asked for this time.') : r.why,
+  })
 }
 
 // ---- filters (kept per browser)
@@ -403,12 +518,18 @@ function openRecord(item) {
 }
 const acting = ref(null)
 async function runAction(item, a) {
+  if (a.key === 'reschedule') {
+    card.value = null
+    openReschedule(item)
+    return
+  }
   acting.value = a.key
   try {
     await call(`${API}.event_action`, { id: item.id, action: a.key })
     toast.success(__('Saved'))
     card.value = null
     events.reload()
+    unscheduled.reload()
   } catch (e) {
     toast.error(e.messages?.[0] || __('Could not save'))
   } finally {
@@ -439,9 +560,48 @@ async function confirmMove(notify) {
   }
 }
 
-// ---- new demo (button or an empty slot)
-const newDialog = reactive({ show: false, day: '', time: '11:00', lead: '', demo_type: 'Online', person: '', busy: false })
-function newDemo(d = null, minutes = null) {
+// ---- reschedule (card button): new time, reason, presenter, tell the customer
+const resDialog = reactive({ show: false, item: null, from: '', day: '', time: '', reason: '', person: '', notify: true, busy: false })
+function openReschedule(item) {
+  const at = parse(item.start)
+  const ahead = at > new Date()
+  Object.assign(resDialog, {
+    show: true,
+    item,
+    from: fmt(item.start),
+    day: ymd(ahead ? at : addDays(startOfDay(new Date()), 1)),
+    time: `${pad(at.getHours())}:${pad(at.getMinutes() < 30 ? 0 : 30)}`,
+    reason: ahead ? '' : "Customer didn't join",
+    person: item.person || '',
+    notify: true,
+    busy: false,
+  })
+}
+async function confirmReschedule() {
+  resDialog.busy = true
+  try {
+    await call(`${API}.reschedule_event`, {
+      id: resDialog.item.id,
+      start: `${resDialog.day} ${resDialog.time}:00`,
+      reason: resDialog.reason,
+      person: resDialog.person || null,
+      notify: resDialog.notify ? 1 : 0,
+    })
+    toast.success(resDialog.notify ? __('Rescheduled; the customer is told') : __('Rescheduled'))
+    resDialog.show = false
+    goTo(parse(`${resDialog.day} 00:00:00`))
+    events.reload()
+    unscheduled.reload()
+  } catch (e) {
+    toast.error(e.messages?.[0] || __('Could not reschedule it'))
+  } finally {
+    resDialog.busy = false
+  }
+}
+
+// ---- new demo (button, an empty slot, or Schedule in "Needs a time")
+const newDialog = reactive({ show: false, day: '', time: '11:00', lead: '', demo_type: 'Online', person: '', notify: true, why: '', busy: false })
+function newDemo(d = null, minutes = null, preset = {}) {
   const day = d || cursor.value
   const m = minutes ?? 11 * 60
   Object.assign(newDialog, {
@@ -451,7 +611,10 @@ function newDemo(d = null, minutes = null) {
     lead: '',
     demo_type: 'Online',
     person: user.value,
+    notify: true,
+    why: '',
     busy: false,
+    ...preset,
   })
 }
 async function createNew() {
@@ -461,13 +624,15 @@ async function createNew() {
       start: `${newDialog.day} ${newDialog.time}:00`,
       reference_doctype: 'CRM Lead',
       reference_name: newDialog.lead,
-      person: newDialog.person || user.value,
+      person: newDialog.person || null,
       demo_type: newDialog.demo_type,
+      notify: newDialog.notify ? 1 : 0,
     })
-    toast.success(__('Demo created'))
+    toast.success(newDialog.notify ? __('Demo booked; the customer is told') : __('Demo booked'))
     newDialog.show = false
     goTo(parse(`${newDialog.day} 00:00:00`))
     events.reload()
+    unscheduled.reload()
   } catch (e) {
     toast.error(e.messages?.[0] || __('Could not create it'))
   } finally {
@@ -477,7 +642,7 @@ async function createNew() {
 
 // ---- keyboard: T, D / W / M / L, ← →
 function onKey(e) {
-  if (e.metaKey || e.ctrlKey || e.altKey || card.value || moveDialog.show || newDialog.show) return
+  if (e.metaKey || e.ctrlKey || e.altKey || card.value || moveDialog.show || newDialog.show || resDialog.show) return
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.target?.isContentEditable) return
   const k = e.key.toLowerCase()
   if (k === 't') goTo(new Date())
@@ -637,6 +802,33 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .cal-pill:hover { background: rgb(127 127 127 / 0.1); }
 .cal-pill-on { background: var(--cal-accent); border-color: var(--cal-accent); color: #fff; }
 .cal-pill-on:hover { background: var(--cal-accent); }
+.cal-need {
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border-radius: 6px;
+  border-left: 3px solid var(--cal-red);
+  background: color-mix(in srgb, var(--cal-red) 6%, transparent);
+}
+.cal-need-count {
+  padding: 0 6px;
+  border-radius: 9999px;
+  font-size: 11px;
+  letter-spacing: 0;
+  background: var(--cal-red);
+  color: #fff;
+  opacity: 1;
+}
+.cal-need-btn {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #fff;
+  background: var(--cal-accent);
+  cursor: pointer;
+}
+.cal-need-btn:hover { filter: brightness(1.08); }
 
 @media (prefers-reduced-motion: reduce) {
   .crm-cal *,

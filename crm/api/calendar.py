@@ -2,7 +2,9 @@
 person. Apps can supply the items and behaviour through hooks (the last one registered wins):
 	crm_calendar_events(start, end) -> [item]     crm_calendar_people() -> [{user, name, color}]
 	crm_calendar_move(id, start, notify) -> {...}  crm_calendar_action(id, action) -> {...}
-	crm_calendar_new(start, reference_doctype, reference_name, person, title, demo_type) -> {id}
+	crm_calendar_new(start, reference_doctype, reference_name, person, title, demo_type, notify) -> {id}
+	crm_calendar_reschedule(id, start, reason, notify, person) -> {...}   crm_calendar_unscheduled() -> [row]
+A row of "Needs a time": {lead, label, owner, owner_name, why, requested_at, demo_type}.
 An item: {id, title, start, end, color, person, person_name, kind, kind_label, status, reference_doctype, reference_name,
 record_label, movable, actions: [{key, label}], ...extra fields the side panel shows when present (meet_link, phone…)}.
 Without an app: open and done tasks of leads and deals that have a time, coloured by assignee."""
@@ -96,8 +98,26 @@ def event_action(id: str | int, action: str):
 
 
 @frappe.whitelist(methods=["POST"])
+def reschedule_event(id: str | int, start: str, reason: str | None = None, notify: int = 1, person: str | None = None):
+	"""The card's Reschedule: a new time (and presenter) with a reason (hook crm_calendar_reschedule; without it a move)."""
+	id = str(id)
+	hook = _hook("crm_calendar_reschedule")
+	if hook:
+		return hook(id=id, start=start, reason=reason, notify=notify, person=person)
+	return move_event(id, start, notify)
+
+
+@frappe.whitelist()
+def get_unscheduled():
+	"""Records that need a meeting time ("Needs a time" in the sidebar; hook crm_calendar_unscheduled)."""
+	_check()
+	hook = _hook("crm_calendar_unscheduled")
+	return hook() if hook else []
+
+
+@frappe.whitelist(methods=["POST"])
 def new_event(start: str, reference_doctype: str, reference_name: str, person: str | None = None, title: str | None = None,
-		demo_type: str | None = None):
+		demo_type: str | None = None, notify: int = 1):
 	"""A click on an empty slot: a meeting at that time for a lead or deal (hook crm_calendar_new; without it a task)."""
 	if reference_doctype not in ("CRM Lead", "CRM Deal"):
 		frappe.throw(_("Pick a lead or a deal."))
@@ -106,7 +126,7 @@ def new_event(start: str, reference_doctype: str, reference_name: str, person: s
 	hook = _hook("crm_calendar_new")
 	if hook:
 		return hook(start=start, reference_doctype=reference_doctype, reference_name=reference_name, person=person,
-			title=title, demo_type=demo_type)
+			title=title, demo_type=demo_type, notify=notify)
 	doc = frappe.get_doc({"doctype": "CRM Task", "title": title or _("Meeting"), "reference_doctype": reference_doctype,
 		"reference_docname": reference_name, "assigned_to": person or frappe.session.user, "due_date": get_datetime(start),
 		"status": "Todo", "priority": "Medium"}).insert()
