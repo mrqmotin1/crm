@@ -1,6 +1,7 @@
 import './index.css'
 import { registerTab } from '@/data/extensions'
 
+import { applyBrand } from '@/utils/brand'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import { createDialog } from './utils/dialogs'
@@ -78,6 +79,7 @@ if (import.meta.env.DEV) {
       for (let key in values) {
         window[key] = values[key]
       }
+      applyBrand()
       socket = initSocket()
       app.config.globalProperties.$socket = socket
       app.mount('#app')
@@ -85,6 +87,7 @@ if (import.meta.env.DEV) {
     },
   )
 } else {
+  applyBrand()
   socket = initSocket()
   app.config.globalProperties.$socket = socket
   app.mount('#app')

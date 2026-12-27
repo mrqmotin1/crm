@@ -439,14 +439,19 @@ import {
   call,
   createResource,
   toast,
+  usePageMeta,
 } from 'frappe-ui'
 import { computed, reactive, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { createDialog } from '@/utils/dialogs'
+import { getSettings } from '@/stores/settings'
 import { useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
 const router = useRouter()
 const { $socket } = globalStore()
+const { brand } = getSettings()
+
+usePageMeta(() => ({ title: __('WhatsApp'), icon: brand.favicon }))
 
 const scopeButtons = [
   { label: __('All'), value: 'all' },

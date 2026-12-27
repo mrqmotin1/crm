@@ -5,7 +5,9 @@
         <div class="flex justify-center">
           <div class="flex flex-col items-center">
             <CRMLogo class="mb-3 size-12" />
-            <h3 class="text-2xl-semibold text-ink-gray-9">Frappe CRM</h3>
+            <h3 class="text-2xl-semibold text-ink-gray-9">
+              {{ hostBrand().title || 'Frappe CRM' }}
+            </h3>
           </div>
         </div>
         <hr class="border-t my-3 mx-2" />
@@ -36,6 +38,7 @@
   </Dialog>
 </template>
 <script setup>
+import { hostBrand } from '@/utils/brand'
 import CRMLogo from '@/components/Icons/CRMLogo.vue'
 import GitHubIcon from '@/components/Icons/GitHubIcon.vue'
 import LucideGlobe from '~icons/lucide/globe'
@@ -45,7 +48,7 @@ import LucideBookOpen from '~icons/lucide/book-open'
 
 let show = defineModel({ type: Boolean })
 
-let links = [
+const upstreamLinks = [
   {
     label: __('Website'),
     url: 'https://frappe.io/crm',
@@ -72,4 +75,15 @@ let links = [
     icon: LucideHeadset,
   },
 ]
+
+const { website, help_url } = hostBrand()
+const brandLinks = [
+  website && { label: __('Website'), url: website, icon: LucideGlobe },
+  help_url && {
+    label: __('Contact Support'),
+    url: help_url,
+    icon: LucideHeadset,
+  },
+].filter(Boolean)
+const links = brandLinks.length ? brandLinks : upstreamLinks
 </script>

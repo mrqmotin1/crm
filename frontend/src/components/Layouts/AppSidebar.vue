@@ -194,6 +194,7 @@ import UserDropdown from '@/components/UserDropdown.vue'
 import SquareAsterisk from '@/components/Icons/SquareAsterisk.vue'
 import WebsiteIcon from '@/components/Icons/WebsiteIcon.vue'
 import { getNavigationItems } from '@/utils/navigation'
+import { hostBrand } from '@/utils/brand'
 import {
   isWhatsappInstalled,
   whatsappUnread,
@@ -389,6 +390,10 @@ function onNotificationsClick(event) {
 }
 
 function toggleHelpModal() {
+  if (hostBrand().help_url) {
+    window.open(hostBrand().help_url, '_blank', 'noopener')
+    return
+  }
   showHelpModal.value = minimize.value ? true : !showHelpModal.value
   minimize.value = !showHelpModal.value
 }

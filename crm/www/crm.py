@@ -89,9 +89,19 @@ def get_boot():
 			},
 			"state_options": get_state_options(),
 			# scripts other apps add to every CRM page (hook `crm_include_js`); only this site's own assets
+			"crm_brand": get_brand(),
 			"crm_include_js": [p for p in frappe.get_hooks("crm_include_js") if isinstance(p, str) and p.startswith("/assets/")],
 		}
 	)
+
+
+def get_brand() -> dict[str, str]:
+	"""Hook `crm_brand`: a hosting app can put its own name on the CRM without patching it.
+
+	crm_brand = {"title": "...", "favicon": "/assets/...", "help_url": "https://...", "website": "https://...",
+	"hide_docs": 1}. All optional; the last installed app wins; without the hook nothing changes.
+	"""
+	return {key: values[-1] for key, values in (frappe.get_hooks("crm_brand") or {}).items() if values}
 
 
 def get_state_options() -> dict[str, list[str]]:
