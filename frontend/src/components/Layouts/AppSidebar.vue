@@ -119,7 +119,7 @@
               :afterUpgrade="() => capture('upgrade_plan_from_trial_banner')"
             />
             <GettingStartedBanner
-              v-if="!isOnboardingStepsCompleted"
+              v-if="!isOnboardingStepsCompleted && !hidesDocs"
               :isSidebarCollapsed="isCollapsed"
             />
           </div>
@@ -134,7 +134,7 @@
             </template>
           </SidebarItem>
           <SidebarItem
-            v-if="isOnboardingStepsCompleted"
+            v-if="isOnboardingStepsCompleted || hidesDocs"
             :label="__('Help')"
             @click="toggleHelpModal"
           >
@@ -162,7 +162,7 @@
   <template v-if="!mobile">
     <Settings />
     <HelpModal
-      v-if="showHelpModal"
+      v-if="showHelpModal && !hidesDocs"
       v-model="showHelpModal"
       v-model:articles="articles"
       :logo="CRMLogo"
@@ -388,6 +388,9 @@ function onNotificationsClick(event) {
     toggleNotificationPanel()
   }
 }
+
+// the hosting app's own help replaces the upstream articles and the getting-started panel
+const hidesDocs = Boolean(hostBrand().hide_docs)
 
 function toggleHelpModal() {
   if (hostBrand().help_url) {
@@ -710,6 +713,7 @@ onMounted(async () => {
   // Bring an existing saved checklist in line with the current steps (adds
   // newly introduced steps, preserves completion). No-op when already aligned.
   await reconcileOnboarding(filteredSteps)
+  if (hidesDocs) return
   setUp(filteredSteps)
 })
 
