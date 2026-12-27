@@ -1,5 +1,7 @@
 <template>
+  <img v-if="logo" :src="logo" alt="" />
   <svg
+    v-else
     width="300"
     height="300"
     viewBox="0 0 300 300"
@@ -16,3 +18,8 @@
     />
   </svg>
 </template>
+<script setup>
+import { hostBrand } from '@/utils/brand'
+
+const { logo } = hostBrand()
+</script>

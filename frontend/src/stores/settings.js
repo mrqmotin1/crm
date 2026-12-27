@@ -3,7 +3,7 @@ import { hostBrand } from '@/utils/brand'
 import { reactive, ref } from 'vue'
 
 const settings = ref({})
-const brand = reactive({ favicon: hostBrand().favicon })
+const brand = reactive({ name: hostBrand().title, favicon: hostBrand().favicon })
 
 const _settings = createDocumentResource({
   doctype: 'FCRM Settings',
@@ -17,7 +17,7 @@ const _settings = createDocumentResource({
 
 export function getSettings() {
   function setupBrand() {
-    brand.name = settings.value?.brand_name
+    brand.name = settings.value?.brand_name || hostBrand().title
     brand.logo = settings.value?.brand_logo
     brand.favicon = settings.value?.favicon || hostBrand().favicon
   }
