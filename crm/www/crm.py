@@ -79,7 +79,7 @@ def get_boot():
 			"sysdefaults": frappe.defaults.get_defaults(),
 			"is_demo_site": frappe.conf.get("is_demo_site"),
 			"demo_data_created": frappe.db.get_default("crm_demo_data_created") == "1",
-			"is_fc_site": is_fc_site(),
+			"is_fc_site": is_fc_site() and not get_brand().get("hide_docs"),  # a hosting app's site has no Frappe Cloud login
 			"translated_doctypes": get_translated_doctypes(),
 			"translated_messages": get_messages_for_boot(),
 			"timezone": {
@@ -98,7 +98,7 @@ def get_boot():
 def get_brand() -> dict[str, str]:
 	"""Hook `crm_brand`: a hosting app can put its own name on the CRM without patching it.
 
-	crm_brand = {"title": "...", "logo": "/assets/...", "favicon": "/assets/...", "help_url": "https://...", "website": "https://...",
+	crm_brand = {"title": "...", "logo": "/assets/...", "favicon": "/assets/...", "desk_logo": "/assets/...", "help_url": "https://...", "website": "https://...",
 	"hide_docs": 1}. All optional; the last installed app wins; without the hook nothing changes.
 	"""
 	return {key: values[-1] for key, values in (frappe.get_hooks("crm_brand") or {}).items() if values}

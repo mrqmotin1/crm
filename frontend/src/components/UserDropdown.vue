@@ -176,7 +176,7 @@ function appMenuItems() {
 function deskApp() {
   return {
     name: 'frappe',
-    logo: '/assets/frappe/images/framework.png',
+    logo: window.crm_brand?.desk_logo || '/assets/frappe/images/framework.png',
     title: __('Desk'),
     route: '/desk',
   }
