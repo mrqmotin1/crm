@@ -27,6 +27,7 @@
           <Badge v-if="item.status === 'done'" theme="green" :label="__('Done')" size="sm" />
           <Badge v-else-if="item.status === 'no_show'" theme="gray" :label="__('Didn\'t join')" size="sm" />
           <Badge v-else-if="item.result_due" theme="orange" :label="__('Result?')" size="sm" />
+          <Badge v-if="item.tag" theme="blue" :label="__(item.tag)" size="sm" />
         </div>
         <div v-if="item.subtitle" class="flex items-start gap-2">
           <LucideListChecks class="mt-0.5 size-4 shrink-0 text-ink-gray-5" />

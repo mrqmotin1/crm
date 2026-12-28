@@ -26,6 +26,7 @@
       <div class="flex min-w-0 items-center gap-1 text-[11px] opacity-90">
         <component :is="icon" class="size-3 shrink-0" />
         <span class="truncate">{{ time }} · {{ item.type_label }}</span>
+        <LucideSparkles v-if="item.tag" class="size-3 shrink-0" :title="__(item.tag)" />
         <LucideCheck v-if="item.status === 'done'" class="size-3 shrink-0" />
         <span v-if="item.result_due" class="cal-result-dot" :title="__('Time passed: mark the result')" />
       </div>
@@ -40,6 +41,7 @@
 <script setup>
 import { computed } from 'vue'
 import LucideCheck from '~icons/lucide/check'
+import LucideSparkles from '~icons/lucide/sparkles'
 import { ICONS, parse, timeLabel } from './calendarUtils'
 
 const props = defineProps({
@@ -53,6 +55,6 @@ const time = computed(() => timeLabel(parse(props.item.start), props.height < 40
 const lines = computed(() => (props.height < 40 ? 1 : props.height < 62 ? 2 : 3))
 const tooltip = computed(() =>
   [`${timeLabel(parse(props.item.start))} – ${timeLabel(parse(props.item.end))}`, props.item.type_label, props.item.title,
-    props.item.subtitle, props.item.person_name].filter(Boolean).join('\n'),
+    props.item.subtitle, props.item.person_name, props.item.tag && __(props.item.tag)].filter(Boolean).join('\n'),
 )
 </script>

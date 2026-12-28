@@ -32,6 +32,7 @@
         </span>
         <span class="hidden shrink-0 text-sm text-ink-gray-6 sm:block">{{ it.person_name }}</span>
         <span v-if="it.result_due" class="cal-result-dot shrink-0" :title="__('Time passed: mark the result')" />
+        <Badge v-if="it.tag" theme="blue" :label="__(it.tag)" size="sm" />
         <Badge v-if="it.status === 'done'" theme="green" :label="__('Done')" size="sm" />
         <Badge v-else-if="it.status === 'no_show'" theme="gray" :label="__('Didn\'t join')" size="sm" />
         <Badge v-else-if="it.kind === 'request'" theme="orange" :label="__('Not confirmed')" size="sm" />
